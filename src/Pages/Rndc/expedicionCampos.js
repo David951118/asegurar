@@ -20,7 +20,6 @@ const OPC_TIPO_ID = op([
 const OPC_RESPONSABLE = op([
   ["R", "Remitente"],
   ["D", "Destinatario"],
-  ["E", "Empresa de transporte"],
 ]);
 
 export const OPC_MOTIVO_REMESA = op([
@@ -105,7 +104,7 @@ export const CAMPOS_MANIFIESTO = [
   ["CODIDTITULARMANIFIESTO", "Tipo ID del titular", "", lista(OPC_TIPO_ID)],
   ["NUMIDTITULARMANIFIESTO", "Número ID del titular", "Propietario o tenedor a quien se le paga", req],
   ["NUMPLACAREMOLQUE", "Placa del remolque (opcional)", ""],
-  ["VALORFLETEPACTADOVIAJE", "Valor a pagar del viaje ($)", "No inferior al SICE-TAC", numero],
+  ["VALORFLETEPACTADOVIAJE", "Valor a pagar del viaje ($)", "Mínimo SICE-TAC; flota propia: 0", numero],
   ["RETENCIONFUENTEMANIFIESTO", "Retención en la fuente ($)", "En pesos, sin centavos", numero],
   ["RETENCIONICAMANIFIESTOCARGA", "Retención ICA (por mil)", "Ej: 3", req],
   ["VALORANTICIPOMANIFIESTO", "Valor del anticipo ($)", "Puede ser 0", numero],
