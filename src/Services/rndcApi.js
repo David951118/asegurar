@@ -39,6 +39,20 @@ rndcBackend.interceptors.response.use(
   },
 );
 
+// ═══ Expedición: el RNDC puede tardar; 15 s cortaría envíos que sí entran ═══
+const TIMEOUT_RNDC = 130000;
+let empresaExpedicion = null;
+const conEmpresa = (datos = {}) =>
+  empresaExpedicion ? { ...datos, empresa: empresaExpedicion } : datos;
+const expGet = async (ruta, params = {}) =>
+  (await rndcBackend.get(`/expedicion${ruta}`, { params: conEmpresa(params) })).data;
+const expPost = async (ruta, cuerpo = {}) =>
+  (
+    await rndcBackend.post(`/expedicion${ruta}`, conEmpresa(cuerpo), {
+      timeout: TIMEOUT_RNDC,
+    })
+  ).data;
+
 const RndcService = {
   /**
    * Autenticación contra Backend RNDC (que valida con Cellvi)
@@ -191,56 +205,53 @@ const RndcService = {
   // ═══════════════════════════════════════════════════════════════
 
   expedicion: {
+    // Solo ADMIN: empresa sobre la que opera (el backend la ignora al resto)
+    fijarEmpresa: (id) => {
+      empresaExpedicion = id || null;
+    },
+    getEmpresas: async () =>
+      (await rndcBackend.get("/empresas/list", { params: { limit: 500 } })).data,
+
     // Credencial RNDC de la empresa
-    getCredencial: async () =>
-      (await rndcBackend.get("/expedicion/credencial")).data,
+    getCredencial: () => expGet("/credencial"),
     guardarCredencial: async (payload) =>
-      (await rndcBackend.put("/expedicion/credencial", payload)).data,
-    verificarCredencial: async () =>
-      (await rndcBackend.post("/expedicion/credencial/verificar")).data,
+      (await rndcBackend.put("/expedicion/credencial", conEmpresa(payload))).data,
+    verificarCredencial: () => expPost("/credencial/verificar"),
 
     // Maestros
-    registrarTercero: async (variables) =>
-      (await rndcBackend.post("/expedicion/terceros", { variables })).data,
-    registrarVehiculo: async (variables) =>
-      (await rndcBackend.post("/expedicion/vehiculos", { variables })).data,
+    registrarTercero: (variables) => expPost("/terceros", { variables }),
+    registrarVehiculo: (variables) => expPost("/vehiculos", { variables }),
 
     // Remesas
-    expedirRemesa: async (consecutivoRemesa, variables) =>
-      (
-        await rndcBackend.post("/expedicion/remesas", {
-          consecutivoRemesa,
-          variables,
-        })
-      ).data,
-    getRemesas: async (params = {}) =>
-      (await rndcBackend.get("/expedicion/remesas", { params })).data,
-    anularRemesa: async (id, motivo) =>
-      (await rndcBackend.post(`/expedicion/remesas/${id}/anular`, { motivo }))
-        .data,
+    expedirRemesa: (consecutivoRemesa, variables) =>
+      expPost("/remesas", { consecutivoRemesa, variables }),
+    getRemesas: (params = {}) => expGet("/remesas", params),
+    anularRemesa: (id, motivo, codigoMotivo) =>
+      expPost(`/remesas/${id}/anular`, { motivo, codigoMotivo }),
+    cumplirRemesa: (id, variables) =>
+      expPost(`/remesas/${id}/cumplir`, { variables }),
 
     // Manifiestos
-    expedirManifiesto: async (numManifiestoCarga, consecutivosRemesas, variables) =>
+    expedirManifiesto: (numManifiestoCarga, consecutivosRemesas, variables) =>
+      expPost("/manifiestos", {
+        numManifiestoCarga,
+        consecutivosRemesas,
+        variables,
+      }),
+    getManifiestos: (params = {}) => expGet("/manifiestos", params),
+    anularManifiesto: (id, motivo, codigoMotivo) =>
+      expPost(`/manifiestos/${id}/anular`, { motivo, codigoMotivo }),
+    cumplirManifiesto: (id, variables) =>
+      expPost(`/manifiestos/${id}/cumplir`, { variables }),
+    consultarAceptacion: (id) =>
+      expPost(`/manifiestos/${id}/consultar-aceptacion`),
+    getPdfManifiesto: async (id) =>
       (
-        await rndcBackend.post("/expedicion/manifiestos", {
-          numManifiestoCarga,
-          consecutivosRemesas,
-          variables,
+        await rndcBackend.get(`/expedicion/manifiestos/${id}/pdf`, {
+          params: conEmpresa(),
+          responseType: "blob",
+          timeout: TIMEOUT_RNDC,
         })
-      ).data,
-    getManifiestos: async (params = {}) =>
-      (await rndcBackend.get("/expedicion/manifiestos", { params })).data,
-    anularManifiesto: async (id, motivo) =>
-      (
-        await rndcBackend.post(`/expedicion/manifiestos/${id}/anular`, {
-          motivo,
-        })
-      ).data,
-    consultarAceptacion: async (id) =>
-      (
-        await rndcBackend.post(
-          `/expedicion/manifiestos/${id}/consultar-aceptacion`,
-        )
       ).data,
 
     // Flota y conductores desde la bd (Mongo), acotados a la empresa del usuario
@@ -254,7 +265,7 @@ const RndcService = {
       ).data,
 
     // Consumo (monetización)
-    getConsumo: async () => (await rndcBackend.get("/expedicion/consumo")).data,
+    getConsumo: () => expGet("/consumo"),
     getResumenConsumos: async (periodo) =>
       (
         await rndcBackend.get("/expedicion/consumo/resumen", {

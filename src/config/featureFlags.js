@@ -5,11 +5,10 @@
  *   Controla el acceso al módulo de Expedición de Remesas y Manifiestos
  *   (/rndc/expedicion) y a su pestaña de Configuración de credencial.
  *
- *   Está en `false` mientras el Ministerio de Transporte habilita la cuenta con
- *   rol de Empresa de Transporte del cliente: sin ella el RNDC rechaza toda
- *   expedición, así que el módulo no debe quedar al alcance de los usuarios.
+ *   Habilitado desde 2026-12-16 para ADMIN y CLIENTE_ADMIN. Cada empresa
+ *   necesita su propio usuario RNDC de rol Empresa de Transporte; el backend
+ *   además exige que el vehículo tenga GPS activo en Cellvi.
  *
- *   Para reactivarlo: poner `true`, `npm run build` y desplegar. No hay que
- *   tocar nada más; el Dashboard vuelve a mostrar el botón y la ruta se abre.
+ *   Para ocultarlo: poner `false`, `npm run build` y desplegar.
  */
-export const RNDC_EXPEDICION_HABILITADA = false;
+export const RNDC_EXPEDICION_HABILITADA = true;
